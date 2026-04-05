@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>加减法消消乐 | 泡泡配对挑战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免孩子拖动文字 */
+        }
+
+        body {
+            min-height: 100vh;
+            background: #c8e6b5;  /* 柔和淡绿色 */
+            font-family: 'Comic Neue', 'Comic Neue', 'Segoe UI Emoji', 'Chalkboard SE', 'Comic Sans MS', 'Kids Font', cursive, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 游戏主面板 */
+        .game-container {
+            max-width: 1100px;
+            width: 100%;
+            background: rgba(200, 235, 170, 0.5);
+            border-radius: 80px;
+            padding: 20px 25px 35px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(3px);
+        }
+
+        /* 头部大标题 */
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            font-weight: bold;
+            color: #ff9142;
+            text-shadow: 5px 5px 0 #e2b87a, 8px 8px 0 rgba(0, 0, 0, 0.1);
+            background: #fff7e0;
+            display: inline-block;
+            padding: 0 30px 12px;
+            border-radius: 100px;
+            box-shadow: 0 12px 0 #cf9f5e;
+            transform: rotate(-1deg);
+            letter-spacing: 2px;
+        }
+
+        /* 计时和按钮栏 */
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            background: #fef5cf;
+            padding: 12px 24px;
+            border-radius: 60px;
+            margin: 15px 0 20px;
+            box-shadow: 0 6px 0 #cbae86;
+        }
+
+        .timer-box {
+            background: #2f6b2f;
+            padding: 8px 22px;
+            border-radius: 50px;
+            color: #fff6cf;
+            font-weight: bold;
+            font-size: 1.9rem;
+            font-family: monospace;
+            letter-spacing: 2px;
+            box-shadow: inset 0 -2px 0 #1a3f1a, 0 6px 12px rgba(0,0,0,0.1);
+        }
+
+        .timer-box span {
+            font-size: 1.1rem;
+            margin-right: 6px;
+        }
+
+        .btn-next {
+            background: #ffbc6e;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            font-family: inherit;
+            padding: 8px 30px;
+            border-radius: 48px;
+            color: #35240e;
+            cursor: pointer;
+            transition: 0.08s linear;
+            box-shadow: 0 8px 0 #b45f2b;
+            transform: translateY(-2px);
+        }
+
+        .btn-next:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #b45f2b;
+        }
+
+        /* 泡泡网格: 6列 x 3行 */
+        .bubble-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 24px 20px;
+            justify-items: center;
+            align-items: center;
+            margin: 25px 0 20px;
+        }
+
+        /* 泡泡3D立体效果 + 大圆球 */
+        .bubble {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 148px;
+            min-width: 88px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 900;
+            font-size: 1.7rem;
+            color: #1f3219;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 16px 0 rgba(0, 0, 0, 0.2), 0 10px 20px rgba(0, 0, 0, 0.2), inset 0 -3px 0 rgba(0,0,0,0.1);
+            text-shadow: 0 1px 2px white;
+            word-break: break-word;
+            padding: 0 6px;
+            background: radial-gradient(circle at 35% 30%, rgba(255,250,210,0.95), #ffb77c); /* fallback, 实际用行内样式覆盖随机颜色 */
+        }
+
+        /* 高亮泡泡 */
+        .bubble.highlight {
+            box-shadow: 0 0 0 7px #fff1a0, 0 0 0 14px #ffcd6b, 0 18px 28px black;
+            transform: scale(1.02);
+            filter: brightness(1.02);
+            transition: 0.05s linear;
+        }
+
+        /* 消失的泡泡 (不可见但占位保留布局) */
+        .bubble.hidden-bubble {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            box-shadow: none;
+            background: transparent !important;
+            transform: scale(0.92);
+        }
+
+        /* 胜利消息区域 */
+        .victory-message {
+            text-align: center;
+            margin-top: 15px;
+            background: #ffefb9;
+            padding: 16px;
+            border-radius: 60px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #c55a1a;
+            box-shadow: 0 5px 0 #ccaa6e;
+        }
+
+        .victory-message span {
+            background: #ffd966;
+            padding: 6px 22px;
+            border-radius: 50px;
+            display: inline-block;
+        }
+
+        .footer-tip {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 1rem;
+            color: #426d2a;
+            font-weight: bold;
+            background: #eef5e4;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 6px 20px;
+            border-radius: 40px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 750px) {
+            .bubble-grid {
+                gap: 14px 12px;
+            }
+            .bubble {
+                font-size: 1.1rem;
+                min-width: 68px;
+            }
+            h1 {
+                font-size: 2.2rem;
+            }
+            .timer-box {
+                font-size: 1.3rem;
+                padding: 5px 16px;
+            }
+            .btn-next {
+                font-size: 1.2rem;
+                padding: 6px 20px;
+            }
+            .victory-message {
+                font-size: 1.2rem;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .bubble {
+                font-size: 0.9rem;
+                min-width: 58px;
+            }
+            .info-bar {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .bubble-grid {
+                gap: 10px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-header">
+        <h1>🧸 加减法消消乐 🫧</h1>
+    </div>
+    <div class="info-bar">
+        <div class="timer-box">
+            <span>⏱️ 用时</span> <span id="timerDisplay">0.0</span> <span>秒</span>
+        </div>
+        <button class="btn-next" id="nextRoundBtn">🎈 继续挑战 🎈</button>
+    </div>
+
+    <!-- 6x3 泡泡网格 -->
+    <div class="bubble-grid" id="bubbleGrid"></div>
+
+    <div id="victoryMessage" class="victory-message" style="display: none;"></div>
+    <div class="footer-tip">
+        ✨ 点算式泡泡，再点数字泡泡 → 正确配对就会一起消失！ 每一对都是独一无二的 ✨
+    </div>
+</div>
+
+<script>
+    // ---------- 游戏核心逻辑 ----------
+    let currentItems = [];          // { id, pairId, type, displayText, matchValue, hidden, domIndex, bgColor }
+    let selectedIndex = null;       // 当前高亮泡泡索引
+    let gameActive = true;           // 是否还在游戏中（胜利后禁止点击，除非继续挑战）
+    let startTime = null;
+    let timerInterval = null;
+    let currentPairsCount = 9;       // 一共9对 = 18个泡泡
+
+    // DOM 元素
+    const gridContainer = document.getElementById('bubbleGrid');
+    const timerDisplaySpan = document.getElementById('timerDisplay');
+    const victoryDiv = document.getElementById('victoryMessage');
+    const nextBtn = document.getElementById('nextRoundBtn');
+
+    // 辅助函数：随机整数 [min,max]
+    function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // 生成随机柔和颜色 (适合孩子，明亮且护眼)
+    function getRandomBubbleColor() {
+        // 色相 0~360, 饱和度 50%~85%, 亮度 65%~90% 柔和鲜艳
+        const hue = randomInt(0, 360);
+        const sat = randomInt(55, 85);
+        const light = randomInt(65, 88);
+        // 主色
+        const mainColor = `hsl(${hue}, ${sat}%, ${light}%)`;
+        // 高光用亮色
+        const lightColor = `hsl(${hue}, ${sat-15}%, ${light+12}%)`;
+        // 返回径向渐变 模拟3D球体立体感
+        return `radial-gradient(circle at 35% 30%, ${lightColor}, ${mainColor})`;
+    }
+
+    // 生成唯一配对 (9对，不重复表达式 && 结果值唯一)
+    function generateUniquePairs(count) {
+        const pairs = [];
+        const usedExpressions = new Set();
+        const usedResults = new Set();
+        let maxAttempts = 2500;
+        while (pairs.length < count && maxAttempts-- > 0) {
+            // 随机决定加法或减法
+            const isAdd = Math.random() < 0.5;
+            let a = randomInt(10, 99);
+            let b = randomInt(10, 99);
+            let expression = '';
+            let result = 0;
+            if (isAdd) {
+                result = a + b;
+                if (result > 99) continue;   // 保证和不超过99，保持两位数范围友好，且结果可读
+                expression = `${a}+${b}`;
+            } else {
+                // 减法，确保被减数 >= 减数 且差 >=0 (两位数减两位数可能得一位数也可)
+                if (a < b) [a, b] = [b, a];
+                result = a - b;
+                if (result > 99) continue;    // 差最大99足够
+                expression = `${a}-${b}`;
+            }
+            // 保证结果在0~99 且表达式不重复，结果值不重复
+            if (usedExpressions.has(expression)) continue;
+            if (usedResults.has(result)) continue;
+            usedExpressions.add(expression);
+            usedResults.add(result);
+            pairs.push({ exp: expression, value: result });
+        }
+        // 万一没有生成足够（极少情况）递归兜底一次
+        if (pairs.length < count) {
+            console.warn("重试生成配对");
+            return generateUniquePairs(count);
+        }
+        return pairs;
+    }
+
+    // 根据配对构建泡泡数组 (每个配对生成算式泡泡和结果泡泡，然后随机打乱顺序)
+    function buildShuffledItems(pairs) {
+        const items = [];
+        let idCounter = 0;
+        for (let idx = 0; idx < pairs.length; idx++) {
+            const pair = pairs[idx];
+            // 算式泡泡
+            items.push({
+                id: idCounter++,
+                pairId: idx,
+                type: 'exp',
+                displayText: pair.exp,
+                matchValue: pair.value,
+                hidden: false,
+            });
+            // 结果泡泡
+            items.push({
+                id: idCounter++,
+                pairId: idx,
+                type: 'result',
+                displayText: pair.value.toString(),
+                matchValue: pair.value,
+                hidden: false,
+            });
+        }
+        // Fisher-Yates 随机打乱顺序
+        for (let i = items.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [items[i], items[j]] = [items[j], items[i]];
+        }
+        // 给每个泡泡分配随机背景颜色（每个泡泡独立随机，视觉更丰富）
+        for (let i = 0; i < items.length; i++) {
+            items[i].bgColor = getRandomBubbleColor();
+        }
+        return items;
+    }
+
+    // 停止计时器
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    // 开始计时 (重置旧计时)
+    function startTimer() {
+        stopTimer();
+        startTime = Date.now();
+        timerInterval = setInterval(() => {
+            if (!gameActive) return;   // 胜利后虽然显示但不再更新额外逻辑，但继续挑战会重置，这个不影响显示
+            if (startTime) {
+                const elapsed = (Date.now() - startTime) / 1000;
+                timerDisplaySpan.textContent = elapsed.toFixed(1);
+            }
+        }, 100);
+    }
+
+    // 刷新网格UI (根据currentItems完全重绘，并绑定事件)
+    function renderGrid() {
+        if (!gridContainer) return;
+        gridContainer.innerHTML = '';
+        for (let i = 0; i < currentItems.length; i++) {
+            const item = currentItems[i];
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'bubble';
+            if (item.hidden) {
+                bubbleDiv.classList.add('hidden-bubble');
+            }
+            if (selectedIndex === i && !item.hidden) {
+                bubbleDiv.classList.add('highlight');
+            }
+            bubbleDiv.textContent = item.displayText;
+            // 应用随机的3D立体背景颜色
+            bubbleDiv.style.background = item.bgColor;
+            // 存储索引
+            bubbleDiv.setAttribute('data-index', i);
+            bubbleDiv.addEventListener('click', (function(idx) {
+                return function() { onBubbleClick(idx); };
+            })(i));
+            gridContainer.appendChild(bubbleDiv);
+        }
+    }
+
+    // 检查是否全部消失
+    function checkAllCleared() {
+        const allHidden = currentItems.every(item => item.hidden === true);
+        if (allHidden && gameActive) {
+            // 游戏胜利，停止交互
+            gameActive = false;
+            stopTimer();
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            victoryDiv.style.display = 'block';
+            victoryDiv.innerHTML = `<span>🎉 恭喜挑战成功！ 🎉 <br> ⭐ 用时 ${elapsed} 秒 ⭐</span>`;
+            // 取消所有高亮
+            if (selectedIndex !== null) {
+                selectedIndex = null;
+            }
+            renderGrid(); // 重绘取消高亮
+        }
+    }
+
+    // 处理配对逻辑
+    function tryMatch(idxA, idxB) {
+        if (idxA === idxB) return false;
+        const itemA = currentItems[idxA];
+        const itemB = currentItems[idxB];
+        if (itemA.hidden || itemB.hidden) return false;
+        // 检查匹配值是否相等 (由于我们保证了每个结果值唯一，且算式的结果等于对应的结果值，所以只要匹配值相等即正确)
+        if (itemA.matchValue === itemB.matchValue) {
+            // 正确配对，两个一起消失
+            itemA.hidden = true;
+            itemB.hidden = true;
+            // 清除高亮
+            selectedIndex = null;
+            renderGrid();
+            // 检查胜利
+            checkAllCleared();
+            return true;
+        }
+        // 配对失败
+        return false;
+    }
+
+    // 点击泡泡的处理
+    function onBubbleClick(clickedIdx) {
+        // 如果游戏未激活（已胜利）或者点击的泡泡已经隐藏，则忽略
+        if (!gameActive) return;
+        const clickedItem = currentItems[clickedIdx];
+        if (clickedItem.hidden) return;
+
+        // 情况1: 没有任何高亮的泡泡
+        if (selectedIndex === null) {
+            // 清除所有高亮并高亮当前泡泡
+            selectedIndex = clickedIdx;
+            renderGrid();
+            return;
+        }
+
+        // 情况2: 已有高亮泡泡，尝试配对
+        const highIdx = selectedIndex;
+        // 重要: 如果点击的是同一个泡泡 -> 取消高亮
+        if (highIdx === clickedIdx) {
+            selectedIndex = null;
+            renderGrid();
+            return;
+        }
+
+        // 尝试配对
+        const success = tryMatch(highIdx, clickedIdx);
+        if (!success) {
+            // 配对失败，仅清除高亮，泡泡不变
+            selectedIndex = null;
+            renderGrid();
+        } else {
+            // 配对成功时，高亮已清除且泡泡消失，重新渲染过了，无需额外操作
+            // 并且 tryMatch 内部已经重新渲染并清除selectedIndex
+        }
+    }
+
+    // 重置新游戏（继续挑战）
+    function newGameRound() {
+        // 停止之前的计时
+        stopTimer();
+        // 重置游戏激活状态
+        gameActive = true;
+        // 清空高亮索引
+        selectedIndex = null;
+        // 隐藏胜利消息框
+        victoryDiv.style.display = 'none';
+        victoryDiv.innerHTML = '';
+        // 生成9组不重复的加减法配对
+        const pairs = generateUniquePairs(currentPairsCount);
+        // 构建打乱的泡泡数组并分配随机颜色
+        currentItems = buildShuffledItems(pairs);
+        // 开始计时
+        startTimer();
+        // 渲染界面
+        renderGrid();
+    }
+
+    // 继续挑战按钮事件
+    function nextChallenge() {
+        newGameRound();
+    }
+
+    // 页面初始化
+    function initGame() {
+        newGameRound();
+        nextBtn.addEventListener('click', () => {
+            nextChallenge();
+        });
+    }
+
+    // 启动游戏
+    initGame();
+</script>
+</body>
+</html>
